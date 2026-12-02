@@ -43,8 +43,10 @@ async function ask(question, fallback = '') {
 const yes = async (question, fallback = true) =>
   /^(y|yes|ن|نعم)$/i.test(await ask(`${question} (نعم/لا)`, fallback ? 'نعم' : 'لا'));
 
+// The office edition is the HR & finance program only: no website content to move in.
+const office = existsSync(join(DIR, 'EDITION')) && readFileSync(join(DIR, 'EDITION'), 'utf8').trim() === 'office';
 const version = existsSync(join(DIR, 'VERSION')) ? readFileSync(join(DIR, 'VERSION'), 'utf8').trim() : '';
-say(`\n\x1b[1mتثبيت النظرة الساحرة · MAGIC LOOK ${version}\x1b[0m\nالمجلد: ${DIR}`);
+say(`\n\x1b[1mتثبيت ${office ? 'برنامج الموارد البشرية والمالية · ' : ''}النظرة الساحرة · MAGIC LOOK ${version}\x1b[0m\nالمجلد: ${DIR}`);
 
 // 1. Node.js
 step('التحقق من Node.js');
@@ -141,8 +143,8 @@ if (!dbReady && env.MONGODB_URI.startsWith(LOCAL_URI)) {
 }
 if (dbReady) ok('قاعدة البيانات متصلة');
 
-// 5. Content
-if (dbReady) {
+// 5. Content (the website's texts and photos; not part of the office edition)
+if (dbReady && !office) {
   step('نقل المحتوى إلى قاعدة البيانات');
   say('ينسخ نصوص الموقع إلى قاعدة البيانات (الأقسام الموجودة مسبقاً لا تُستبدل).');
   const media = auto || await yes('ورفع الصور والفيديوهات أيضاً لتُدار من مكتبة الملفات؟ (حوالي 140 م.ب)');
@@ -153,10 +155,11 @@ if (dbReady) {
 // 6. Start shortcut
 step('إنشاء اختصار التشغيل');
 const url = `http://localhost:${env.PORT || 3000}/`;
+const home = office ? `${url}admin.html` : url;
 if (isWindows) {
   writeFileSync(join(DIR, 'start.cmd'), [
     '@echo off', 'chcp 65001 >nul', 'cd /d "%~dp0"', 'title MAGIC LOOK',
-    `start "" /min cmd /c "timeout /t 4 /nobreak >nul & start ${url}"`,
+    `start "" /min cmd /c "timeout /t 4 /nobreak >nul & start ${home}"`,
     'call npm start', 'pause', '',
   ].join('\r\n'));
   // Desktop shortcut to start.cmd
@@ -170,21 +173,20 @@ if (isWindows) {
   const opener = OS === 'darwin' ? 'open' : 'xdg-open';
   writeFileSync(join(DIR, 'start.sh'), [
     '#!/usr/bin/env bash', 'cd "$(dirname "$0")"',
-    `( sleep 4; ${opener} ${url} >/dev/null 2>&1 ) &`, 'exec npm start', '',
+    `( sleep 4; ${opener} ${home} >/dev/null 2>&1 ) &`, 'exec npm start', '',
   ].join('\n'));
   chmodSync(join(DIR, 'start.sh'), 0o755);
   ok(`للتشغيل لاحقاً: ${join(DIR, 'start.sh')}`);
 }
 
 say(`\n\x1b[32m\x1b[1m✓ اكتمل التثبيت\x1b[0m
-  الموقع:        ${url}
-  لوحة التحكم:   ${url}admin.html
+${office ? `  البرنامج:      ${home}` : `  الموقع:        ${url}\n  لوحة التحكم:   ${url}admin.html`}
   الإعدادات:     ${envPath}
   الملفات:       ${join(DIR, 'storage')}`);
 if (!dbReady) say('  \x1b[31mملاحظة:\x1b[0m الخادم لن يعمل حتى تتصل قاعدة البيانات. بعد تجهيزها أعد تشغيل التثبيت.');
 
 // 7. Start now
-const startNow = dbReady && !args.has('--no-start') && !auto && await yes('\nتشغيل الموقع الآن؟');
+const startNow = dbReady && !args.has('--no-start') && !auto && await yes(office ? '\nتشغيل البرنامج الآن؟' : '\nتشغيل الموقع الآن؟');
 rl?.close();
 if (startNow) {
   say('يعمل الآن. أغلق هذه النافذة أو اضغط Ctrl+C للإيقاف.\n');
@@ -193,7 +195,7 @@ if (startNow) {
     await sleep(1000);
     const up = await fetch(`${url}api/health`).then((r) => r.ok).catch(() => false);
     if (up) {
-      const open = isWindows ? ['cmd', ['/c', 'start', '', url]] : [OS === 'darwin' ? 'open' : 'xdg-open', [url]];
+      const open = isWindows ? ['cmd', ['/c', 'start', '', home]] : [OS === 'darwin' ? 'open' : 'xdg-open', [home]];
       spawn(open[0], open[1], { stdio: 'ignore', detached: true }).on('error', () => {}).unref();
       break;
     }

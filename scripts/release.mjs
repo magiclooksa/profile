@@ -7,6 +7,7 @@
  *   npm run release -- --install            also install it (Windows: %LOCALAPPDATA%\MagicLook, else ~/magic-look)
  *   npm run release -- --install D:\Sites\MagicLook   install into that folder
  *   npm run release -- --tag                also create the git tag v<version>
+ *   npm run release -- --office             the HR & finance program only (no website pages, photos or videos)
  *   npm run release -- --skip-tests         skip the tests (not recommended)
  *
  * The result is release/magic-look-v<version>/ plus a .zip (or .tar.gz) of it, which can be copied
@@ -26,12 +27,15 @@ const argv = process.argv.slice(2);
 const bump = argv.find((a) => ['patch', 'minor', 'major'].includes(a));
 const tag = argv.includes('--tag');
 const skipTests = argv.includes('--skip-tests');
+const office = argv.includes('--office');
 const installAt = argv.indexOf('--install');
 const install = installAt >= 0;
 const installArg = install && argv[installAt + 1] && !argv[installAt + 1].startsWith('--') ? argv[installAt + 1] : null;
 const installDir = resolve(installArg ?? (isWindows
   ? join(process.env.LOCALAPPDATA ?? join(homedir(), 'AppData', 'Local'), 'MagicLook')
   : join(homedir(), 'magic-look')));
+// The office edition installs next to a full one without replacing it.
+const installTarget = office && !installArg ? `${installDir}-Office` : installDir;
 
 const step = (text) => console.log(`\n\x1b[33m▶ ${text}\x1b[0m`);
 const fail = (text) => { console.error(`\n\x1b[31m✗ ${text}\x1b[0m`); process.exit(1) };
@@ -60,7 +64,7 @@ if (bump) {
   }
   console.log(`الإصدار الجديد: ${pkg.version}`);
 }
-const name = `magic-look-v${pkg.version}`;
+const name = `magic-look${office ? '-office' : ''}-v${pkg.version}`;
 
 // 2. Test and build
 if (!existsSync(join(ROOT, 'node_modules'))) { step('تثبيت الحزم'); run(npm, ['ci']) }
@@ -75,7 +79,9 @@ rmSync(out, { recursive: true, force: true });
 mkdirSync(out, { recursive: true });
 const notTest = (src) => !/\.test\.ts$/.test(src);
 const copy = (from, to = from, filter = notTest) => cpSync(join(ROOT, from), join(out, to), { recursive: true, filter });
-copy('dist');
+// The office edition keeps only the dashboard and what it loads (scripts, styles, logo).
+const officeSkip = /[\\/]dist[\\/](images|videos|og|s|data|index\.html|villa-wood\.html)([\\/]|$)/;
+copy('dist', 'dist', (src) => !office || !officeSkip.test(src));
 copy('server');
 copy('src/domain');
 copy('src/infrastructure');
@@ -91,6 +97,7 @@ const runtimePkg = { ...pkg, scripts: { start: pkg.scripts.start, seed: pkg.scri
 delete runtimePkg.devDependencies;
 writeFileSync(join(out, 'package.json'), `${JSON.stringify(runtimePkg, null, 2)}\n`);
 writeFileSync(join(out, 'VERSION'), `${pkg.version}\n`);
+if (office) writeFileSync(join(out, 'EDITION'), 'office\n');
 
 // 4. Archive it, to copy to another computer.
 step('ضغط الحزمة');
@@ -114,13 +121,13 @@ if (tag) {
 
 // 6. Install on this computer
 if (install) {
-  step(`التثبيت في ${installDir}`);
-  mkdirSync(installDir, { recursive: true });
+  step(`التثبيت في ${installTarget}`);
+  mkdirSync(installTarget, { recursive: true });
   // Replace the program files, keep .env (settings) and anything else the user added.
-  for (const entry of ['dist', 'server', 'src']) rmSync(join(installDir, entry), { recursive: true, force: true });
-  cpSync(out, installDir, { recursive: true });
-  const r = spawnSync(process.execPath, ['install.mjs', ...argv.filter((a) => a === '--yes')], { cwd: installDir, stdio: 'inherit' });
+  for (const entry of ['dist', 'server', 'src']) rmSync(join(installTarget, entry), { recursive: true, force: true });
+  cpSync(out, installTarget, { recursive: true });
+  const r = spawnSync(process.execPath, ['install.mjs', ...argv.filter((a) => a === '--yes')], { cwd: installTarget, stdio: 'inherit' });
   if (r.status !== 0) fail('لم يكتمل التثبيت');
 }
 
-console.log(`\n\x1b[32m✓ تم إصدار ${pkg.version}\x1b[0m  →  release/${name}${install ? `\n  مثبّت في: ${installDir}` : ''}`);
+console.log(`\n\x1b[32m✓ تم إصدار ${pkg.version}\x1b[0m  →  release/${name}${install ? `\n  مثبّت في: ${installTarget}` : ''}`);

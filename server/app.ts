@@ -76,6 +76,8 @@ export function createApp(db: Db, config: Config): express.Express {
   // The built website (npm run build), so one server hosts both the site and the API.
   const dist = resolve(import.meta.dirname, '../dist');
   if (existsSync(dist)) app.use(express.static(dist, { extensions: ['html'] }));
+  // The office edition has no website pages: its address opens the dashboard.
+  if (!existsSync(resolve(dist, 'index.html'))) app.get('/', (_req, res) => res.redirect('admin.html'));
 
   return app;
 }
