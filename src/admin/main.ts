@@ -6,6 +6,8 @@ import { AdminClient, ApiError, type SectionInfo } from './client';
 import { renderEditor, revealPath, type Json } from './editor';
 import { MediaLibrary, pickMedia } from './media';
 import { MessagesView } from './messages';
+import { DocumentSettingsView, OfficeOverview, officeRoute, type OfficeContext } from './records';
+import { FORMS, MODULES, type ModuleKey } from '../domain/forms';
 
 // Dashboard: edit every section of the site, manage uploaded files, read contact requests.
 const app = document.getElementById('admin');
@@ -56,8 +58,16 @@ async function showShell(): Promise<void> {
   }
 
   const unread = h('span', { class: 'badge', hidden: true });
+  const pendingBadges = new Map(FORMS.map((f) => [f.key, h('span', { class: 'badge', hidden: true })]));
   const nav = h('nav', { class: 'side-nav' },
-    h('p', { class: 'side-title' }, 'المحتوى'),
+    h('a', { href: '#office', 'data-route': 'office' }, 'نظرة عامة: الموارد والمالية'),
+    ...(Object.keys(MODULES) as ModuleKey[]).flatMap((m) => [
+      h('p', { class: 'side-title' }, MODULES[m]),
+      ...FORMS.filter((f) => f.module === m).map((f) =>
+        h('a', { href: `#records/${f.key}`, 'data-route': `records/${f.key}` }, f.plural, pendingBadges.get(f.key))),
+    ]),
+    h('a', { href: '#documents', 'data-route': 'documents' }, 'إعدادات المستندات'),
+    h('p', { class: 'side-title' }, 'محتوى الموقع'),
     ...sections.map((s) => h('a', { href: `#section/${s.key}`, 'data-route': `section/${s.key}` }, s.label)),
     h('p', { class: 'side-title' }, 'أخرى'),
     h('a', { href: '#media', 'data-route': 'media' }, 'الملفات'),
@@ -81,6 +91,18 @@ async function showShell(): Promise<void> {
   const setUnread = (n: number): void => { unread.hidden = n === 0; unread.textContent = String(n) };
   client.messages().then((m) => setUnread(m.filter((x) => !x.read).length)).catch(() => {});
 
+  const refreshBadges = (): void => {
+    client.summary().then((s) => {
+      for (const [key, badge] of pendingBadges) {
+        const n = s.pending[key] ?? 0;
+        badge.hidden = n === 0;
+        badge.textContent = String(n);
+      }
+    }).catch(() => {});
+  };
+  refreshBadges();
+  const office: OfficeContext = { client, siteUrl, setDirty: (d) => { dirty = d }, refreshBadges };
+
   let current = '';
   const route = (): void => {
     const target = location.hash.slice(1) || 'section/company';
@@ -89,8 +111,16 @@ async function showShell(): Promise<void> {
     dirty = false;
     current = target;
     shell.classList.remove('nav-open');
-    nav.querySelectorAll('a').forEach((a) => a.classList.toggle('active', a.dataset.route === target));
-    if (target === 'media') {
+    const routeKey = target.startsWith('records/') ? target.split(/[/?]/).slice(0, 2).join('/') : target;
+    nav.querySelectorAll('a').forEach((a) => a.classList.toggle('active', a.dataset.route === routeKey));
+    if (target === 'office') {
+      view.replaceChildren(OfficeOverview(office));
+    } else if (target === 'documents') {
+      view.replaceChildren(DocumentSettingsView(office));
+    } else if (target.startsWith('records/')) {
+      view.replaceChildren(h('p', { class: 'media-status' }, 'جارٍ التحميل…'));
+      void officeRoute(office, target).then((el) => { if (current === target) view.replaceChildren(el) });
+    } else if (target === 'media') {
       view.replaceChildren(h('h1', {}, 'الملفات'), MediaLibrary(client));
     } else if (target === 'messages') {
       view.replaceChildren(h('h1', {}, 'رسائل التواصل'), MessagesView(client, setUnread));

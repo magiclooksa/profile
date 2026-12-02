@@ -12,6 +12,8 @@ export async function connect(uri: string, dbName: string): Promise<{ client: Mo
     db.collection('files').createIndex({ folder: 1, name: 1 }),
     db.collection('files').createIndex({ uploadedAt: -1 }),
     db.collection('files').createIndex({ sourcePath: 1 }, { sparse: true }),
+    db.collection('records').createIndex({ form: 1, date: -1, createdAt: -1 }),
+    db.collection('records').createIndex({ status: 1 }),
   ]);
   // Files uploaded before the storage module (kept in GridFS) get their details added once.
   const adopted = await adoptLegacyGridFiles(db);

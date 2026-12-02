@@ -1,4 +1,5 @@
 /** Talks to the server on behalf of the dashboard, carrying the login token. */
+import type { RecordData, Status } from '../domain/forms';
 
 const TOKEN_KEY = 'ml-admin-token';
 
@@ -19,8 +20,24 @@ export interface Message {
 }
 export interface Version { id: string; savedAt: string }
 
+/** A saved HR or finance form. */
+export interface RecordItem {
+  id: string; form: string; number: string; status: Status | null;
+  data: RecordData; date: string; createdAt: string; updatedAt: string;
+}
+export interface OfficeSummary {
+  employees: { total: number; active: number };
+  pending: Record<string, number>;
+  month: { label: string; receipts: number; payments: number };
+}
+export interface DocumentSettings {
+  nameAr: string; nameEn: string; crNumber: string; vatNumber: string;
+  address: string; phone: string; email: string; logoUrl: string; footer: string;
+}
+export interface RecordFilter { q?: string; status?: string; from?: string; to?: string }
+
 export class ApiError extends Error {
-  constructor(message: string, readonly status: number, readonly path?: string) {
+  constructor(message: string, readonly status: number, readonly path?: string, readonly field?: string) {
     super(message);
   }
 }
@@ -54,9 +71,9 @@ export class AdminClient {
 
     const response = await fetch(`${this.base}api/${path}`, { method, headers, ...(payload ? { body: payload } : {}) })
       .catch(() => { throw new ApiError('تعذّر الاتصال بالخادم', 0) });
-    const data = await response.json().catch(() => ({})) as { error?: string; path?: string };
+    const data = await response.json().catch(() => ({})) as { error?: string; path?: string; field?: string };
     if (response.status === 401 && path !== 'auth/login') { this.logout(); this.onLoggedOut() }
-    if (!response.ok) throw new ApiError(data.error ?? `خطأ ${response.status}`, response.status, data.path);
+    if (!response.ok) throw new ApiError(data.error ?? `خطأ ${response.status}`, response.status, data.path, data.field);
     return data as T;
   }
 
@@ -109,6 +126,20 @@ export class AdminClient {
       xhr.send(form);
     });
   }
+
+  records = (form: string, f: RecordFilter = {}): Promise<RecordItem[]> => {
+    const qs = new URLSearchParams({ form });
+    for (const [k, v] of Object.entries(f)) if (v) qs.set(k, v);
+    return this.request('GET', `records?${qs}`);
+  };
+  record = (id: string): Promise<RecordItem> => this.request('GET', `records/${id}`);
+  createRecord = (form: string, data: RecordData): Promise<RecordItem> => this.request('POST', 'records', { form, data });
+  updateRecord = (id: string, data: RecordData): Promise<RecordItem> => this.request('PUT', `records/${id}`, { data });
+  setStatus = (id: string, status: Status): Promise<RecordItem> => this.request('PATCH', `records/${id}/status`, { status });
+  deleteRecord = (id: string): Promise<unknown> => this.request('DELETE', `records/${id}`);
+  summary = (): Promise<OfficeSummary> => this.request('GET', 'records/summary');
+  documentSettings = (): Promise<DocumentSettings> => this.request('GET', 'settings/documents');
+  saveDocumentSettings = (v: DocumentSettings): Promise<DocumentSettings> => this.request('PUT', 'settings/documents', v);
 
   messages = (): Promise<Message[]> => this.request('GET', 'messages');
   markRead = (id: string, read: boolean): Promise<unknown> => this.request('PATCH', `messages/${id}`, { read });

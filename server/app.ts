@@ -8,6 +8,7 @@ import { contentRoutes } from './routes/content';
 import { storageRoutes } from './routes/files';
 import { createDrivers } from './storage';
 import { messageRoutes } from './routes/messages';
+import { recordRoutes } from './routes/records';
 
 /** Lets the listed sites (e.g. the GitHub Pages copy) call the API from the browser. */
 const cors = (origins: string[]): RequestHandler => (req, res, next) => {
@@ -57,6 +58,9 @@ export function createApp(db: Db, config: Config): express.Express {
   api.use('/files', storage.files);
   api.use('/folders', storage.folders);
   api.use('/messages', messageRoutes(db, admin));
+  const office = recordRoutes(db, admin);
+  api.use('/records', office.records);
+  api.use('/settings', office.settings);
   api.use((_req, res) => res.status(404).json({ error: 'المسار غير موجود' }));
 
   const onError: ErrorRequestHandler = (error, _req, res, _next) => {
