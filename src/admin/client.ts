@@ -3,23 +3,6 @@ import type { RecordData, Status } from '../domain/forms';
 
 const TOKEN_KEY = 'ml-admin-token';
 
-export interface SectionInfo { key: string; label: string; updatedAt: string | null }
-export interface MediaFile {
-  id: string; name: string; size: number; contentType: string; url: string;
-  folder?: string; uploadedAt?: string; driver?: 'disk' | 'gridfs';
-}
-export interface FolderListing {
-  folder: string;
-  folders: { path: string; name: string }[];
-  files: MediaFile[];
-  usage: { count: number; bytes: number; driver: 'disk' | 'gridfs' };
-}
-export interface Message {
-  id: string; name: string; phone: string; email: string | null; city: string | null;
-  message: string; read: boolean; createdAt: string;
-}
-export interface Version { id: string; savedAt: string }
-
 /** A saved HR or finance form. */
 export interface RecordItem {
   id: string; form: string; number: string; status: Status | null;
@@ -34,7 +17,7 @@ export interface DocumentSettings {
   nameAr: string; nameEn: string; crNumber: string; vatNumber: string;
   address: string; phone: string; email: string; logoUrl: string; footer: string;
 }
-export interface RecordFilter { q?: string; status?: string; from?: string; to?: string }
+export interface RecordFilter { q?: string; status?: string; from?: string; to?: string; all?: '1' }
 
 export class ApiError extends Error {
   constructor(message: string, readonly status: number, readonly path?: string, readonly field?: string) {
@@ -89,43 +72,6 @@ export class AdminClient {
   }
 
   check = (): Promise<unknown> => this.request('GET', 'auth/me');
-  sections = (): Promise<SectionInfo[]> => this.request('GET', 'content/sections');
-  section = (key: string): Promise<unknown> => this.request('GET', `content/${encodeURIComponent(key)}`);
-  save = (key: string, data: unknown): Promise<{ updatedAt: string }> => this.request('PUT', `content/${encodeURIComponent(key)}`, data);
-  history = (key: string): Promise<Version[]> => this.request('GET', `content/${encodeURIComponent(key)}/history`);
-  restore = (key: string, id: string): Promise<{ data: unknown }> =>
-    this.request('POST', `content/${encodeURIComponent(key)}/history/${id}/restore`);
-
-  /** A folder's contents, or a search across every folder when q is given. */
-  files = (folder = '', q = ''): Promise<FolderListing> =>
-    this.request('GET', `files?folder=${encodeURIComponent(folder)}${q ? `&q=${encodeURIComponent(q)}` : ''}`);
-  deleteFile = (id: string): Promise<unknown> => this.request('DELETE', `files/${id}`);
-  updateFile = (id: string, change: { name?: string; folder?: string }): Promise<MediaFile> => this.request('PATCH', `files/${id}`, change);
-  allFolders = (): Promise<string[]> => this.request('GET', 'folders');
-  createFolder = (path: string): Promise<unknown> => this.request('POST', 'folders', { path });
-  moveFolder = (from: string, to: string): Promise<unknown> => this.request('PATCH', 'folders', { from, to });
-  deleteFolder = (path: string): Promise<unknown> => this.request('DELETE', `folders?path=${encodeURIComponent(path)}`);
-
-  /** Uploads with progress (fetch cannot report upload progress, XHR can). */
-  upload(files: File[], onProgress: (fraction: number) => void = () => {}, folder = ''): Promise<MediaFile[]> {
-    const form = new FormData();
-    for (const f of files) form.append('files', f);
-    return new Promise((done, fail) => {
-      const xhr = new XMLHttpRequest();
-      xhr.open('POST', `${this.base}api/files?folder=${encodeURIComponent(folder)}`);
-      if (this.token) xhr.setRequestHeader('Authorization', `Bearer ${this.token}`);
-      xhr.upload.onprogress = (e) => { if (e.lengthComputable) onProgress(e.loaded / e.total) };
-      xhr.onerror = () => fail(new ApiError('تعذّر رفع الملف', 0));
-      xhr.onload = () => {
-        let body: unknown = {};
-        try { body = JSON.parse(xhr.responseText) } catch { /* not JSON */ }
-        if (xhr.status >= 200 && xhr.status < 300) return done(body as MediaFile[]);
-        if (xhr.status === 401) { this.logout(); this.onLoggedOut() }
-        fail(new ApiError((body as { error?: string }).error ?? `خطأ ${xhr.status}`, xhr.status));
-      };
-      xhr.send(form);
-    });
-  }
 
   records = (form: string, f: RecordFilter = {}): Promise<RecordItem[]> => {
     const qs = new URLSearchParams({ form });
@@ -140,8 +86,4 @@ export class AdminClient {
   summary = (): Promise<OfficeSummary> => this.request('GET', 'records/summary');
   documentSettings = (): Promise<DocumentSettings> => this.request('GET', 'settings/documents');
   saveDocumentSettings = (v: DocumentSettings): Promise<DocumentSettings> => this.request('PUT', 'settings/documents', v);
-
-  messages = (): Promise<Message[]> => this.request('GET', 'messages');
-  markRead = (id: string, read: boolean): Promise<unknown> => this.request('PATCH', `messages/${id}`, { read });
-  deleteMessage = (id: string): Promise<unknown> => this.request('DELETE', `messages/${id}`);
 }

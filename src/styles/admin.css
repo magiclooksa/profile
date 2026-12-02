@@ -292,3 +292,35 @@ button, input, textarea, select { font: inherit; color: inherit }
   #print-root .print-sheet { box-shadow: none; margin: 0; width: 210mm; min-height: 297mm }
   * { -webkit-print-color-adjust: exact; print-color-adjust: exact }
 }
+
+/* ---- reports ---- */
+.report-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px }
+.report-card { display: flex; flex-direction: column; gap: 6px; padding: 16px 18px; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; color: var(--fg); text-decoration: none; transition: border-color .2s }
+.report-card:hover { border-color: var(--accent) }
+.report-card b { font-size: 1.05rem }
+.report-card span { color: var(--muted); font-size: .85rem; line-height: 1.6 }
+.report-body { display: flex; flex-direction: column; gap: 18px }
+.report-table { display: flex; flex-direction: column; gap: 8px }
+.rec-table.static tbody tr { cursor: default }
+.rec-table.static tbody tr:hover { background: none }
+.report-sheet { font-size: 9pt; gap: 3.5mm }
+.ps-period { text-align: center; color: #5f5a50; margin: -2mm 0 0; font-size: 8.5pt }
+.ps-kpis { display: grid; grid-template-columns: repeat(4, 1fr); gap: 3mm }
+.ps-kpis > div { display: flex; flex-direction: column; padding: 2mm 3mm; border: 1px solid var(--rule); border-radius: 2.5mm; line-height: 1.4 }
+.ps-kpis small { color: #5f5a50; font-size: 7.5pt }
+.ps-kpis b { font-size: 11pt }
+.ps-empty { color: #8a8273; margin: 0 }
+.report-sheet .ps-table { font-size: 8.5pt }
+.report-sheet .ps-table td, .report-sheet .ps-table th { padding: 1.2mm 1.6mm }
+@media print { .ps-table tr { break-inside: avoid } .ps-table thead { display: table-header-group } }
+@media print {
+  /* Reports can run over several pages: the page itself carries the margins instead of the sheet. */
+  @page report { size: A4; margin: 12mm 13mm }
+  #print-root .report-sheet { page: report; width: auto; min-height: 0; padding: 0 }
+  #print-root .report-sheet .ps-foot { margin-top: 8mm; break-inside: avoid }
+}
+.ps-table .ref { white-space: nowrap; direction: ltr; text-align: right; font-size: .92em }
+.report-sheet .ps-signs i { height: 9mm }
+.report-sheet .ps-foot { gap: 2mm; padding-top: 3mm }
+.ps-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 5mm; align-items: start }
+.ps-pair > div { display: flex; flex-direction: column; gap: 3.5mm }

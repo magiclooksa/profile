@@ -33,18 +33,25 @@ export function display(type: string, value: Scalar | Row[] | undefined, employe
 const fieldText = (f: Field, d: RecordData, employees: Map<string, RecordData>): string =>
   display(f.type, d[f.key], employees, f.type === 'computed' && f.money);
 
-export function PrintSheet(def: FormDef, record: RecordItem, org: DocumentSettings, employees: Map<string, RecordData>, logo: string): HTMLElement {
-  const d = record.data;
-  const employeeField = def.fields.find((f) => f.type === 'employee');
-  const employee = employeeField ? employees.get(String(d[employeeField.key])) ?? null : null;
-  const date = (def.dateField && typeof d[def.dateField] === 'string' ? d[def.dateField] as string : record.createdAt).slice(0, 10);
-
-  const head = h('header', { class: 'ps-head' },
+/** The organisation's name, registration numbers and logo at the top of every printed page. */
+export function Letterhead(org: DocumentSettings, logo: string): HTMLElement {
+  return h('header', { class: 'ps-head' },
     h('div', { class: 'ps-org' },
       h('b', {}, org.nameAr), org.nameEn ? h('span', { class: 'latin' }, org.nameEn) : null,
       org.footer ? h('small', {}, org.footer) : null,
       h('small', {}, [org.crNumber && `س.ت: ${org.crNumber}`, org.vatNumber && `الرقم الضريبي: ${org.vatNumber}`].filter(Boolean).join(' · '))),
     h('img', { class: 'ps-logo', src: logo, alt: '' }));
+}
+
+/** Address and contact line at the bottom of every printed page. */
+export const ContactLine = (org: DocumentSettings): HTMLElement =>
+  h('p', { class: 'ps-contact' }, [org.address, org.phone && `هاتف: ${org.phone}`, org.email].filter(Boolean).join(' · '));
+
+export function PrintSheet(def: FormDef, record: RecordItem, org: DocumentSettings, employees: Map<string, RecordData>, logo: string): HTMLElement {
+  const d = record.data;
+  const employeeField = def.fields.find((f) => f.type === 'employee');
+  const employee = employeeField ? employees.get(String(d[employeeField.key])) ?? null : null;
+  const date = (def.dateField && typeof d[def.dateField] === 'string' ? d[def.dateField] as string : record.createdAt).slice(0, 10);
 
   const meta = h('div', { class: 'ps-meta' },
     h('div', {}, h('small', {}, 'الرقم'), h('b', { dir: 'ltr' }, record.number)),
@@ -85,14 +92,14 @@ export function PrintSheet(def: FormDef, record: RecordItem, org: DocumentSettin
     h('p', {}, amountInWords(amount))) : null;
 
   return h('article', { class: 'print-sheet' },
-    head,
+    Letterhead(org, logo),
     h('h1', { class: 'ps-title' }, def.title),
     meta,
     amountBox && !def.letter ? amountBox : null,
     ...body,
     h('footer', { class: 'ps-foot' },
       h('div', { class: 'ps-signs' }, ...def.signatures.map((s) => h('div', {}, h('span', {}, s), h('i', {}), h('small', {}, 'الاسم والتوقيع')))),
-      h('p', { class: 'ps-contact' }, [org.address, org.phone && `هاتف: ${org.phone}`, org.email].filter(Boolean).join(' · '))));
+      ContactLine(org)));
 }
 
 /** Prints only the given sheet (the rest of the dashboard is hidden while printing). */

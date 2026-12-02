@@ -103,7 +103,8 @@ export function recordRoutes(db: Db, admin: RequestHandler): { records: Router; 
     const from = typeof req.query.from === 'string' ? req.query.from : '';
     const to = typeof req.query.to === 'string' ? req.query.to : '';
     if (from || to) filter.date = { ...(from ? { $gte: from } : {}), ...(to ? { $lte: to } : {}) };
-    const list = await records.find(filter).sort({ date: -1, createdAt: -1 }).limit(1000).toArray();
+    // Reports ask for every record of the period (?all=1); lists show the latest 1000.
+    const list = await records.find(filter).sort({ date: -1, createdAt: -1 }).limit(req.query.all === '1' ? 20_000 : 1000).toArray();
     res.json(list.map(describe));
   });
 

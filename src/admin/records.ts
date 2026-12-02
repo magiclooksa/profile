@@ -379,7 +379,7 @@ export function DocumentSettingsView(ctx: OfficeContext): HTMLElement {
   const fields: [keyof DocumentSettings, string, string?][] = [
     ['nameAr', 'اسم المنشأة بالعربية'], ['nameEn', 'الاسم بالإنجليزية'], ['footer', 'سطر تحت الاسم (النشاط)'],
     ['crNumber', 'رقم السجل التجاري'], ['vatNumber', 'الرقم الضريبي'], ['phone', 'الهاتف'], ['email', 'البريد الإلكتروني'],
-    ['address', 'العنوان'], ['logoUrl', 'رابط الشعار', 'اتركه فارغاً لاستخدام شعار الموقع، أو انسخ رابط صورة من صفحة «الملفات»'],
+    ['address', 'العنوان'], ['logoUrl', 'رابط الشعار', 'اتركه فارغاً لاستخدام شعار النظرة الساحرة، أو ضع رابط صورة الشعار'],
   ];
   const message = h('p', { class: 'save-msg', role: 'status' });
   const save = h('button', { type: 'button', class: 'ed-btn primary' }, 'حفظ');
