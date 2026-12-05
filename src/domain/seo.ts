@@ -36,6 +36,10 @@ export interface SeoSettings {
   readonly gtmId: string | null;
   /** GA4 Measurement ID, e.g. "G-ABC123". Used directly only while there is no GTM container. */
   readonly ga4Id: string | null;
+  /** Meta (Facebook / Instagram) Pixel ID, digits only, e.g. "1460606668946446". */
+  readonly metaPixelId: string | null;
+  /** TikTok Pixel ID, e.g. "DC7TD3JC77U8PRO9ODO0". */
+  readonly tiktokPixelId: string | null;
   /** Let AI assistants (ChatGPT, Claude, Perplexity, Gemini…) read the site so they can cite it. */
   readonly aiCrawlers: boolean;
 }

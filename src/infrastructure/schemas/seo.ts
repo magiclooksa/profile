@@ -36,5 +36,7 @@ export const seoDecoder = object<SeoSettings>({
   verification: object({ google: nullable(string), bing: nullable(string) }),
   gtmId: nullable(string),
   ga4Id: nullable(string),
+  metaPixelId: nullable(string),
+  tiktokPixelId: nullable(string),
   aiCrawlers: flag,
 });

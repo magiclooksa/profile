@@ -23,6 +23,7 @@ const LABELS: Readonly<Record<string, string>> = {
   openingHours: 'ساعات العمل', priceRange: 'نطاق الأسعار', areaServed: 'مناطق الخدمة', country: 'الدولة',
   region: 'المنطقة', latitude: 'خط العرض', longitude: 'خط الطول', foundingDate: 'تاريخ التأسيس', types: 'الأنواع',
   streetAddress: 'الشارع والحي', gtmId: 'معرّف Google Tag Manager', ga4Id: 'معرّف Google Analytics 4',
+  metaPixelId: 'معرّف Meta Pixel (فيسبوك وإنستقرام)', tiktokPixelId: 'معرّف TikTok Pixel',
 };
 
 export const fieldLabel = (key: string): string => LABELS[key] ?? key;

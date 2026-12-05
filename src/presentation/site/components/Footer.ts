@@ -2,6 +2,7 @@ import type { Contact } from '../../../domain/entities';
 import { h } from '../../shared/dom';
 import { pattern } from '../icons';
 import { Logo } from '../brand';
+import { socialIcon, socialLinks } from '../social';
 
 export interface FooterLink { readonly href: string; readonly label: string }
 
@@ -15,7 +16,7 @@ export interface FooterProps {
   readonly top: string;
   readonly links: readonly FooterLink[];
   /** Only the details that exist are listed; missing ones are left out, not shown as placeholders. */
-  readonly contact?: Pick<Contact, 'phone' | 'email' | 'website' | 'address' | 'mapUrl'> | null;
+  readonly contact?: Pick<Contact, 'phone' | 'email' | 'website' | 'address' | 'mapUrl' | 'social' | 'handle'> | null;
   /** Where "contact us" leads when no contact detail is known yet. */
   readonly contactHref: string;
 }
@@ -40,6 +41,22 @@ function contactItems(contact: FooterProps['contact']): HTMLElement[] {
   return items;
 }
 
+/** The official accounts as icon links, with the shared handle under them. */
+function socialItems(contact: FooterProps['contact']): HTMLElement[] {
+  if (!contact) return [];
+  const out: HTMLElement[] = [];
+  const links = socialLinks(contact.social);
+  if (links.length) {
+    out.push(h('ul', { class: 'footer-social', 'aria-label': 'حساباتنا على وسائل التواصل' }, links.map((l) => {
+      const a = h('a', { href: l.href, target: '_blank', rel: 'noopener me', 'aria-label': l.label, title: l.label });
+      a.innerHTML = socialIcon(l.network); // trusted markup from social.ts
+      return h('li', {}, a);
+    })));
+  }
+  if (contact.handle) out.push(h('p', { class: 'footer-handle' }, h('bdi', { dir: 'ltr' }, contact.handle)));
+  return out;
+}
+
 /** Site footer, shared by the profile and the catalogue: the guide's reverse logo on Deep Forest Green. */
 export function Footer(props: FooterProps): HTMLElement {
   const label = `${props.name.ar} ${props.name.en}`;
@@ -55,6 +72,7 @@ export function Footer(props: FooterProps): HTMLElement {
           h('ul', {}, props.links.map((l) => h('li', {}, h('a', { href: l.href }, l.label))))),
         column('تواصل معنا',
           details.length ? h('ul', {}, details) : h('p', {}, 'نسعد بزيارتك وباستقبال استفسارك.'),
+          ...socialItems(props.contact),
           h('a', { class: 'footer-cta', href: props.contactHref }, 'ابدأ مشروعك'))),
       h('div', { class: 'footer-bar' },
         h('p', {}, `© ${new Date().getFullYear()} ${props.name.ar} · ${props.name.en}`),

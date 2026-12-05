@@ -101,6 +101,7 @@ export const contactDecoder = object<Contact>({
   phone: nullable(string),
   whatsapp: nullable(string),
   handle: nullable(string),
+  social: (v, path) => (v === null || v === undefined ? [] : array(string)(v, path)),
   email: nullable(string),
   website: nullable(string),
   address: nullable(string),

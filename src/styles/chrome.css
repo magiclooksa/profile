@@ -79,6 +79,11 @@ img, video { max-width: 100% }
 .footer-bar { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 10px 24px; margin-top: clamp(40px, 6vw, 72px); padding-block: 22px; border-top: 1px solid #D6C9B526; color: color-mix(in srgb, var(--band-fg) 60%, transparent) }
 .footer-bar a { text-decoration: none }
 .footer-bar a:hover { color: var(--ml-beige) }
+.footer-col .footer-social { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 22px }
+.footer-social a { display: grid; place-items: center; width: 40px; height: 40px; border: 1px solid #D6C9B566; border-radius: 50%; color: var(--ml-beige); transition: background .3s, color .3s, border-color .3s }
+.footer-col .footer-social a:hover { background: var(--ml-beige); border-color: var(--ml-beige); color: var(--ml-green) }
+.social-ico { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round }
+.footer-col .footer-handle { margin-top: 10px; font-size: var(--step--1); letter-spacing: .04em }
 .site-footer :focus-visible { outline-color: var(--ml-beige) }
 @media (max-width: 820px) { .footer-main { grid-template-columns: 1fr 1fr } .footer-brand { grid-column: 1 / -1 } }
 @media (max-width: 480px) { .footer-main { grid-template-columns: 1fr } }

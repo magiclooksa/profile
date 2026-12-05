@@ -13,6 +13,7 @@ import { basename, resolve } from 'node:path';
 import type { Plugin } from 'vite';
 import type { CatalogueCard, IconName, Profile, ServicePage } from '../../src/domain/entities';
 import { ICON_PATHS } from '../../src/presentation/site/iconPaths';
+import { socialIcon, socialLinks } from '../../src/presentation/site/social';
 import { imageInfo } from './imageInfo';
 import {
   advantagesDecoder, cataloguesDecoder, ceoDecoder, clientsDecoder, companyDecoder, contactDecoder, faqDecoder,
@@ -300,6 +301,19 @@ export function siteHeader(root: string, active: NavKey): string {
     </nav>`;
 }
 
+/** The official accounts as icon links, with the shared handle under them. */
+function footerSocial(urls: readonly string[], handle: string | null): string {
+  const links = socialLinks(urls);
+  const handleLine = handle ? `\n            <p class="footer-handle"><bdi dir="ltr">${esc(handle)}</bdi></p>` : '';
+  if (links.length === 0) return handleLine;
+  const items = links.map((l) =>
+    `<li><a href="${esc(l.href)}" target="_blank" rel="noopener me" aria-label="${l.label}" title="${l.label}">${socialIcon(l.network)}</a></li>`);
+  return `
+            <ul class="footer-social" aria-label="حساباتنا على وسائل التواصل">
+              ${items.join('\n              ')}
+            </ul>${handleLine}`;
+}
+
 export function siteFooter(ctx: SiteContext, root: string, subject: string | null = null): string {
   const { contact, servicePages, company } = ctx.profile;
   const hello = whatsappHref(ctx, inquiryText(subject));
@@ -324,9 +338,8 @@ export function siteFooter(ctx: SiteContext, root: string, subject: string | nul
             <ul>
               <li><a href="${telHref(ctx)}"><bdi dir="ltr">${esc(contact.phone ?? '')}</bdi></a></li>
               <li><a href="${esc(hello)}" target="_blank" rel="noopener">واتساب</a></li>
-              <li><bdi dir="ltr">${esc(contact.handle ?? '')}</bdi></li>
               <li><a href="${esc(contact.mapUrl ?? '')}" target="_blank" rel="noopener">${esc(contact.address ?? '')}</a></li>
-            </ul>
+            </ul>${footerSocial(contact.social, contact.handle)}
             <a class="footer-cta" href="${root}contact.html#quote">ابدأ مشروعك</a>
           </div>
         </div>

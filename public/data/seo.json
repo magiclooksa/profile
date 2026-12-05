@@ -49,12 +49,19 @@
       "المملكة العربية السعودية"
     ]
   },
-  "social": [],
+  "social": [
+    "https://www.instagram.com/majiclook",
+    "https://www.tiktok.com/@majiclook",
+    "https://www.snapchat.com/add/majiclook",
+    "https://www.facebook.com/majiclook"
+  ],
   "verification": {
     "google": null,
     "bing": null
   },
   "gtmId": null,
   "ga4Id": "G-KMMYNYBGPG",
+  "metaPixelId": "1460606668946446",
+  "tiktokPixelId": "DC7TD3JC77U8PRO9ODO0",
   "aiCrawlers": true
 }

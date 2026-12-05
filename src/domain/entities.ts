@@ -170,6 +170,8 @@ export interface Contact {
   readonly whatsapp: Maybe<string>;
   /** The social media handle, e.g. @name. */
   readonly handle: Maybe<string>;
+  /** Full links to the official accounts (Instagram, TikTok, Snapchat, Facebook…), shown as icons in the footer. */
+  readonly social: readonly string[];
   readonly email: Maybe<string>;
   readonly website: Maybe<string>;
   readonly address: Maybe<string>;

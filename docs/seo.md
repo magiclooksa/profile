@@ -50,6 +50,10 @@
 
 - `gtmId` (مثل `GTM-ABC1234`): عند تعبئته يُركَّب Google Tag Manager في كل الصفحات ويُحذف كود GA4 المباشر، فيُضاف GA4 من داخل GTM.
 - `ga4Id` (حاليًا `G-KMMYNYBGPG`): يُستخدم مباشرة فقط ما دام `gtmId` فارغًا.
+- `metaPixelId` (حاليًا `1460606668946446`): Meta Pixel لإعلانات فيسبوك وإنستقرام، في كل الصفحات عدا لوحة التحكم.
+- `tiktokPixelId` (حاليًا `DC7TD3JC77U8PRO9ODO0`): TikTok Pixel، في كل الصفحات عدا لوحة التحكم.
+
+اترك أي معرّف فارغًا (`null`) لإيقافه. إذا رُكّب GTM لاحقًا وأُضيف فيه البكسلان، أفرغ هذين الحقلين حتى لا تُحسب الزيارات مرتين.
 
 الأحداث التي يرسلها الموقع (إلى GA4 مباشرة، أو إلى dataLayer عند وجود GTM):
 
@@ -59,6 +63,8 @@
 | `click_whatsapp` | ضغط رابط واتساب (`wa.me`) |
 | `generate_lead` | إرسال فورم عرض السعر |
 | `click_directions` | ضغط رابط الخريطة |
+
+تُرسل الأحداث نفسها إلى البكسلات كأحداث قياسية: الاتصال وواتساب ← `Contact` (Meta وTikTok)، فورم عرض السعر ← `Lead` في Meta و`SubmitForm` في TikTok، الخريطة ← `FindLocation` في Meta و`ClickButton` في TikTok. ومع كل صفحة: `PageView` في Meta و`page` في TikTok.
 
 مع كل حدث: `page_location` و`page_title` و`link_url`. سجّل الثلاثة الأولى كـ **Key events** في GA4 (Admin ← Events). مع GTM: أنشئ Trigger من نوع Custom Event لكل اسم، وTag من نوع GA4 Event بنفس الاسم.
 
